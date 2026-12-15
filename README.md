@@ -24,7 +24,7 @@ SoundCore-Desktop is a lightweight cross-platform tray app for Soundcore devices
 
 ## Why SoundCore-Desktop?
 
-- **Native Rust application** built with GPUI — no embedded WebView.
+- **Native Rust application** built with GPUI.
 - **Direct Bluetooth communication** with devices through [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30): `bluer` on Linux, the system Bluetooth APIs on Windows.
 - **Tray-first**: a compact native popup instead of a full window you keep open.
 - **Cross-platform**: Windows and Linux from one Rust codebase.
@@ -134,58 +134,6 @@ SoundCore-Desktop supports the Soundcore models below. The model ID is the value
 |--------|--------|
 | Left-click tray icon | Show / hide the control panel |
 | Right-click tray icon | Open the menu (Show / Hide, Quit) |
-
-## Configuration
-
-The app reads and writes a single `config.toml`. Its location is resolved in this order:
-
-1. A `config.toml` next to the executable (portable layout), if one exists.
-2. Otherwise, `config.toml` in the current working directory.
-
-There is no separate per-OS config directory. The exact path in use is shown in **Settings → Open config file**.
-
-### Top-level options
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `autostart` | boolean | `true` | Start the app when the user logs in. |
-| `notify_connect` | boolean | `true` | Notify on device connect/disconnect. |
-| `devices` | array of tables | `[]` | Devices to watch. |
-| `eq_presets` | array of tables | `[]` | Custom equalizer presets. |
-
-### Device options
-
-Each `[[devices]]` entry accepts:
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `name` | string | `""` | Friendly label shown in the UI. |
-| `mac_address` | string | required | Bluetooth MAC address. |
-| `model` | string | `SoundcoreA3959` | Model ID from [Supported devices](#supported-devices). |
-| `poll_seconds` | integer | `5` | Poll interval in seconds. |
-| `apply_delay_seconds` | integer | `2` | Seconds after connect before reading device settings. |
-| `image` | string | none | Optional product image URL. |
-| `color` | string | none | Hex color (e.g. `#1a1a1a`) or a Soundcore color code. |
-
-Example:
-
-```toml
-autostart = true
-notify_connect = true
-
-[[devices]]
-name = "My Liberty Air 2 Pro"
-mac_address = "34:09:C9:B9:EC:30"
-model = "SoundcoreA3951"
-poll_seconds = 5
-apply_delay_seconds = 2
-```
-
-A device's `profile` list mirrors what the device last reported; it is managed by the app, not a user option. `update_restart` is an internal flag cleared on startup.
-
-### Resetting configuration
-
-Quit the app, move or delete `config.toml`, then relaunch. A missing or unreadable config is loaded as defaults, and a fresh file is written on the next settings save.
 
 ## Build from source
 
