@@ -5,7 +5,7 @@ title: Development
 
 # Development
 
-Notes for contributing to SoundCore-Desktop (v2.2.0 line).
+Notes for contributing to SoundCore-Desktop (v2.2.5 line).
 
 ## Project structure
 
