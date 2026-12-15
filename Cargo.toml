@@ -14,10 +14,7 @@ path = "src/main.rs"
 # `wayland` is gpui's own feature gate for `WindowKind::LayerShell`; it is on by
 # default, but listing it here keeps that guarantee explicit (the Wayland
 # placement path in platform/session.rs compiles against it).
-gpui = { git = "https://github.com/zed-industries/zed", features = [
-    "hot-reload",
-    "wayland",
-] }
+gpui = { git = "https://github.com/zed-industries/zed", features = ["wayland"] }
 # `wayland`/`x11` are opt-in in gpui_platform. Without at least one, gpui_linux
 # builds with no display backend: windows are never mapped, no display library
 # is even loaded, and the app runs headless with an unreachable UI.
@@ -58,7 +55,9 @@ windows = { version = "0.62", features = [
     "Devices_Bluetooth",
     "Devices_Radios",
     "Foundation",
+    "Win32_System_ProcessStatus",
     "Win32_System_Registry",
+    "Win32_System_Threading",
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
@@ -74,6 +73,13 @@ bluer = { version = "0.17", features = ["bluetoothd"] }
 wayland-client = "0.31"
 
 [build-dependencies]
+# build.rs bakes the window background PNG (src/ui/background.rs) at build
+# time so first paint never spends ~100 ms of gradient/glow math + PNG
+# encoding on the UI thread.
+png = "0.18"
+# build.rs pre-scales bundled device images to the 120x120 size the UI renders
+# at, so first open never decodes/resizes 600-900px PNGs on the UI thread.
+image = { version = "0.25", default-features = false, features = ["png"] }
 # Windows-only (build.rs embeds the exe icon under cfg(windows)); listing it
 # unconditionally trips cargo's unused-dependency lint on Linux builds.
 [target.'cfg(windows)'.build-dependencies]
