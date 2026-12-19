@@ -9,6 +9,7 @@ pub mod data;
 pub mod notification;
 pub mod scale;
 pub mod screens;
+pub mod snow;
 pub mod theme;
 
 use std::collections::{HashMap, HashSet};
