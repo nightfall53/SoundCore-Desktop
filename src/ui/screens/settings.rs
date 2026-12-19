@@ -27,6 +27,7 @@ pub fn render(
             cfg.notify_connect,
             |c, v| c.notify_connect = v,
         ),
+        toggle_row(&view, "Snow effect", cfg.snow, |c, v| c.snow = v),
     ];
     let config_path = crate::config::resolve_path(None).display().to_string();
     let system = vec![
