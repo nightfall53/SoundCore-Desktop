@@ -90,27 +90,24 @@ pub fn flake_pos(f: &Flake, phase: f32) -> (f32, f32) {
 /// Animated snowfall, drawn between the baked background and the UI content.
 /// Purely decorative: it never occludes and never receives events.
 pub fn layer() -> impl IntoElement {
-    div()
-        .absolute()
-        .inset_0()
-        .with_animation(
-            "snowfall-layer",
-            Animation::new(LOOP).repeat_synced().with_max_fps(30.0),
-            |this, phase| {
-                let phase = phase.clamp(0.0, 1.0);
-                this.child(
-                    canvas(
-                        move |bounds, _window, _cx| flake_quads(bounds, phase),
-                        |_bounds, quads, window, _cx| {
-                            for quad in quads {
-                                window.paint_quad(quad);
-                            }
-                        },
-                    )
-                    .size_full(),
+    div().absolute().inset_0().with_animation(
+        "snowfall-layer",
+        Animation::new(LOOP).repeat_synced().with_max_fps(30.0),
+        |this, phase| {
+            let phase = phase.clamp(0.0, 1.0);
+            this.child(
+                canvas(
+                    move |bounds, _window, _cx| flake_quads(bounds, phase),
+                    |_bounds, quads, window, _cx| {
+                        for quad in quads {
+                            window.paint_quad(quad);
+                        }
+                    },
                 )
-            },
-        )
+                .size_full(),
+            )
+        },
+    )
 }
 
 /// One round quad per flake, positioned in the layer's pixel bounds.
