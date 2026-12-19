@@ -1378,6 +1378,12 @@ impl Render for RootView {
                             .object_fit(gpui::ObjectFit::Fill),
                     ),
             )
+            // Snow paints above the glass but below every screen, so text and
+            // controls stay crisp and clickable. Cheap flag read: no config
+            // clone per animation frame.
+            .when(crate::state().config.lock().unwrap().snow, |el| {
+                el.child(snow::layer())
+            })
             .child(
                 div()
                     .size_full()
