@@ -27,6 +27,9 @@ pub struct Config {
     /// Windows toast notifications on device connect/disconnect.
     #[serde(default = "default_true")]
     pub notify_connect: bool,
+    /// Falling snow overlay in the popup (Settings → Snow effect).
+    #[serde(default)]
+    pub snow: bool,
 }
 
 impl Default for Config {
@@ -37,6 +40,7 @@ impl Default for Config {
             update_restart: false,
             eq_presets: Vec::new(),
             notify_connect: true,
+            snow: false,
         }
     }
 }
@@ -252,6 +256,28 @@ mod tests {
         .expect("config without last_connected should parse");
         assert_eq!(cfg.devices.len(), 1);
         assert_eq!(cfg.devices[0].last_connected, None);
+    }
+
+    #[test]
+    fn snow_defaults_to_false_and_roundtrips() {
+        let cfg: Config = toml::from_str(
+            r#"
+            [[devices]]
+            mac_address = "34:09:C9:B9:EC:30"
+            model = "SoundcoreA3959"
+            "#,
+        )
+        .expect("config without snow should parse");
+        assert!(!cfg.snow, "old configs without the field must load as off");
+        assert!(!Config::default().snow);
+
+        let cfg = Config {
+            snow: true,
+            ..Config::default()
+        };
+        let text = toml::to_string_pretty(&cfg).unwrap();
+        let back: Config = toml::from_str(&text).unwrap();
+        assert!(back.snow, "snow flag must survive a save/load round trip");
     }
 
     #[test]
