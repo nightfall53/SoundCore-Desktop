@@ -89,10 +89,16 @@ pub fn flake_pos(f: &Flake, phase: f32) -> (f32, f32) {
 
 /// Animated snowfall, drawn between the baked background and the UI content.
 /// Purely decorative: it never occludes and never receives events.
+///
+/// Runs on the compositor's frame clock (`repeat_synced`, no `with_max_fps`):
+/// the fps-cap timer path spawns tasks that race window event handling in the
+/// pinned GPUI build (`RefCell already borrowed` errors) and renders stepped,
+/// choppy motion next to the spring animations. Frame-driven is smooth; the
+/// cost only exists while the popup window is open.
 pub fn layer() -> impl IntoElement {
     div().absolute().inset_0().with_animation(
         "snowfall-layer",
-        Animation::new(LOOP).repeat_synced().with_max_fps(30.0),
+        Animation::new(LOOP).repeat_synced(),
         |this, phase| {
             let phase = phase.clamp(0.0, 1.0);
             this.child(
