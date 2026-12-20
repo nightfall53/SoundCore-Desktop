@@ -89,6 +89,9 @@ pub struct RootView {
     /// +1 push (deeper screen), -1 pop (back), 0 lateral / initial mount.
     nav_direction: i8,
     device_entry_id: u64,
+    /// Whether the seasonal snow window is active (December), fixed for this
+    /// window's lifetime; the Settings flag is read live alongside it.
+    seasonal_snow: bool,
     settings_cache: HashMap<String, data::SettingsMap>,
     frame_analysis_cache:
         HashMap<(String, String), Option<soundcore_protocol::analysis::FrameAnalysis>>,
@@ -364,6 +367,7 @@ impl RootView {
             nav_id: 0,
             nav_direction: 0,
             device_entry_id: 0,
+            seasonal_snow: snow::december_active(std::time::SystemTime::now()),
             settings_cache: HashMap::new(),
             frame_analysis_cache: HashMap::new(),
             _states_task: states_task,
@@ -1380,10 +1384,12 @@ impl Render for RootView {
             )
             // Snow paints above the glass but below every screen, so text and
             // controls stay crisp and clickable. Cheap flag read: no config
-            // clone per animation frame.
-            .when(crate::state().config.lock().unwrap().snow, |el| {
-                el.child(snow::layer())
-            })
+            // clone per animation frame. `seasonal_snow` is fixed per window
+            // (December), the Settings toggle is read live.
+            .when(
+                self.seasonal_snow && crate::state().config.lock().unwrap().seasonal_effects,
+                |el| el.child(snow::layer()),
+            )
             .child(
                 div()
                     .size_full()

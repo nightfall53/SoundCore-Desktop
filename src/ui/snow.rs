@@ -87,6 +87,31 @@ pub fn flake_pos(f: &Flake, phase: f32) -> (f32, f32) {
     (x, y)
 }
 
+/// Calendar month (1..=12) for a Unix timestamp in seconds, in UTC.
+fn month_of(unix_secs: i64) -> u32 {
+    let days = unix_secs.div_euclid(86_400);
+    // Howard Hinnant's civil_from_days: days since 1970-01-01 -> y/m/d.
+    let z = days + 719_468;
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    (if mp < 10 { mp + 3 } else { mp - 9 }) as u32
+}
+
+/// True during December (UTC) - the festive season the snow belongs to.
+///
+/// UTC rather than local time keeps this dependency-free and identical on
+/// every platform; the boundary skew is at most hours, which is immaterial
+/// for a cosmetic effect.
+pub fn december_active(now: std::time::SystemTime) -> bool {
+    let secs = now
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    month_of(secs) == 12
+}
+
 /// Animated snowfall, drawn between the baked background and the UI content.
 /// Purely decorative: it never occludes and never receives events.
 ///
@@ -192,6 +217,32 @@ mod tests {
                 assert!((0.0..1.0).contains(&y));
             }
         }
+    }
+
+    #[test]
+    fn december_active_only_in_december_utc() {
+        // Literal timestamps cross-checked against .NET's date library.
+        let at = |secs: u64| std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs);
+        assert!(!december_active(at(1_767_225_600)), "Jan 1 is not December");
+        assert!(
+            !december_active(at(1_796_083_199)),
+            "Nov 30 23:59:59 is not December"
+        );
+        assert!(
+            december_active(at(1_796_083_200)),
+            "Dec 1 00:00 starts the season"
+        );
+        assert!(
+            december_active(at(1_798_761_599)),
+            "Dec 31 23:59 is still the season"
+        );
+        assert!(!december_active(at(1_798_761_600)), "Jan 1 ends it");
+    }
+
+    #[test]
+    fn month_of_handles_leap_day() {
+        // 2028-02-29T12:00:00Z
+        assert_eq!(month_of(1_835_438_400), 2);
     }
 
     #[test]
