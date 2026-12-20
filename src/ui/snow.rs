@@ -110,27 +110,46 @@ pub fn layer() -> impl IntoElement {
     )
 }
 
+/// Whether a point lies inside a rounded rectangle - the glass shape the
+/// background PNG's alpha defines. The window host itself is a full
+/// transparent rect, so anything painted in a corner cutout would float
+/// outside the popup.
+fn inside_glass(x: f32, y: f32, w: f32, h: f32, r: f32) -> bool {
+    let r = r.min(w * 0.5).min(h * 0.5);
+    // Distance from the point to the inner rect; <= r means inside the shape.
+    let cx = x.clamp(r, w - r);
+    let cy = y.clamp(r, h - r);
+    (x - cx).powi(2) + (y - cy).powi(2) <= r * r
+}
+
 /// One round quad per flake, positioned in the layer's pixel bounds.
 fn flake_quads(bounds: Bounds<Pixels>, phase: f32) -> Vec<PaintQuad> {
     let origin = bounds.origin;
     let w = bounds.size.width.as_f32();
     let h = bounds.size.height.as_f32();
+    let corner = crate::platform::shell::CORNER_RADIUS;
     flakes()
         .iter()
-        .map(|f| {
+        .filter_map(|f| {
             let (x, y) = flake_pos(f, phase);
+            let cx = x * w;
+            let cy = y * h;
+            // Skip flakes in the transparent corner cutouts.
+            if !inside_glass(cx, cy, w, h, corner) {
+                return None;
+            }
             // Diameter follows the popup's 0.9 zoom like every other UI length.
             let d = crate::ui::scale::px(f.size);
             let radius = d / 2.0;
-            let center = point(origin.x + px(x * w), origin.y + px(y * h));
-            PaintQuad {
+            let center = point(origin.x + px(cx), origin.y + px(cy));
+            Some(PaintQuad {
                 bounds: Bounds::new(center - point(radius, radius), size(d, d)),
                 corner_radii: Corners::all(radius),
                 background: hsla(0.0, 0.0, 1.0, f.opacity).into(),
                 border_widths: Edges::all(px(0.0)),
                 border_color: gpui::transparent_black(),
                 border_style: Default::default(),
-            }
+            })
         })
         .collect()
 }
@@ -167,5 +186,23 @@ mod tests {
                 assert!((0.0..1.0).contains(&y));
             }
         }
+    }
+
+    #[test]
+    fn flake_centers_stay_inside_the_rounded_glass() {
+        // The transparent host window is shaped only by the baked PNG's
+        // rounded-rect alpha, so a flake painted in a corner cutout shows as
+        // a speck floating outside the popup.
+        let (w, h, r) = (400.0, 560.0, 28.0);
+        // Corner cutouts are outside.
+        assert!(!inside_glass(2.0, 2.0, w, h, r));
+        assert!(!inside_glass(w - 2.0, 2.0, w, h, r));
+        assert!(!inside_glass(2.0, h - 2.0, w, h, r));
+        assert!(!inside_glass(w - 2.0, h - 2.0, w, h, r));
+        // The corner circle's center, edge midpoints and the middle are inside.
+        assert!(inside_glass(r, r, w, h, r));
+        assert!(inside_glass(0.0, h * 0.5, w, h, r));
+        assert!(inside_glass(w * 0.5, h * 0.5, w, h, r));
+        assert!(inside_glass(w * 0.5, 1.0, w, h, r));
     }
 }
